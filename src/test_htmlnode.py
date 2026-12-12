@@ -66,6 +66,6 @@ class TestHTMLNode(unittest.TestCase):
         parent_of_three_node = ParentNode("div", [leaf_node, empty_parent_node, anchor_with_attributes_node])
         self.assertEqual(parent_of_three_node.to_html(), '<div><b>I am iron man</b><div></div><a href="https://example.com" target="_blank">click for test</a></div>')
 
-if __name__ == "__main__":
-    unittest.main()
+    if __name__ == "__main__":
+        unittest.main()
 
