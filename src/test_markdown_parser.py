@@ -1,6 +1,6 @@
 import unittest
 from textnode import TextNode, TextType
-from markdown_parser import split_nodes_delimiter, extract_markdown_images, extract_markdown_links
+from markdown_parser import split_nodes_delimiter, extract_markdown_images, extract_markdown_links, split_nodes_image, split_nodes_link
 
 class TestTextNode(unittest.TestCase):
     def test_split_nodes_text(self):
@@ -66,6 +66,35 @@ class TestTextNode(unittest.TestCase):
         result = extract_markdown_links(text)
         expected_result = [("to boot dev", "https://www.boot.dev"), ("to youtube", "https://www.youtube.com/@bootdotdev")]
         self.assertListEqual(result, expected_result)
+
+    def test_split_nodes_image(self):
+        node = TextNode("This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)", TextType.TEXT,)
+        new_nodes = split_nodes_image([node])
+        
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE_LINK_TEXT, "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("second image", TextType.IMAGE_LINK_TEXT, "https://i.imgur.com/3elNhQu.png"),
+            ],
+            new_nodes,
+        )
+
+
+    def test_split_nodes_link(self):
+        node = TextNode("This is text with a [link](https://www.youtube.com/watch?v=tANlIUnFNLs) and another [second link](https://www.youtube.com/watch?v=SyDrAH5jrqw)", TextType.TEXT,)
+        new_nodes = split_nodes_link([node])
+        
+        self.assertListEqual(
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("link", TextType.LINK_TEXT, "https://www.youtube.com/watch?v=tANlIUnFNLs"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("second link", TextType.LINK_TEXT, "https://www.youtube.com/watch?v=SyDrAH5jrqw"),
+            ],
+            new_nodes,
+        )
 
     if __name__ == "__main__":
         unittest.main()
