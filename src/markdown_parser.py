@@ -1,10 +1,22 @@
 from textnode import TextNode, TextType
 import re
 
+def text_to_textnodes(text: str) -> list[TextNode]:
+    nodes = [TextNode(text, TextType.TEXT)]
+    nodes = split_nodes_delimiter(nodes, "**", TextType.BOLD_TEXT)
+    nodes = split_nodes_delimiter(nodes, "_", TextType.ITALIC_TEXT)
+    nodes = split_nodes_delimiter(nodes, "`", TextType.CODE_TEXT)
+    nodes = split_nodes_image(nodes)
+    nodes = split_nodes_link(nodes)
+    return nodes
+
 def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: TextType) -> list[TextNode]:
     result = []
 
     for index, node in enumerate(old_nodes):
+        if node.text_type != TextType.TEXT:
+            result.append(node)
+            continue
         chunks = node.text.split(delimiter)
         
         if len(chunks) % 2 == 0:
@@ -22,31 +34,50 @@ def extract_markdown_links(text: str) -> list[tuple[str, str]]:
 
 def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
     result = []
-    node_image_lists = list(map(lambda node: extract_markdown_images(node.text), old_nodes))
 
-    for index, node_image_list in enumerate(node_image_lists):
-        node = old_nodes[index]
-        node_text = node.text
-        for node_image in node_image_list:
-            markdown_image_delimiter = f"![{node_image[0]}]({node_image[1]})"
-            chunks = node_text.split(markdown_image_delimiter, 1)
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            result.append(old_node)
+            continue
+        node_text = old_node.text
+        node_images = extract_markdown_images(node_text)
+        if len(node_images) == 0:
+            result.append(old_node)
+            continue
+        for image in node_images:
+            chunks = node_text.split(f"![{image[0]}]({image[1]})", 1)
+            if len(chunks) != 2:
+                raise ValueError("image section not closed")
+            if chunks[0] != "":
+                result.append(TextNode(chunks[0], TextType.TEXT))
+            result.append(TextNode(image[0], TextType.IMAGE_LINK_TEXT, image[1]))
             node_text = chunks[1]
-            result.extend([TextNode(chunks[0], TextType.TEXT), TextNode(node_image[0], TextType.IMAGE_LINK_TEXT, node_image[1])])
-    
+        if node_text != "":
+            result.append(TextNode(node_text, TextType.TEXT))
+        
     return result
 
 def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
     result = []
-    node_link_lists = list(map(lambda node: extract_markdown_links(node.text), old_nodes))
-
-    for index, node_link_list in enumerate(node_link_lists):
-        node = old_nodes[index]
-        node_text = node.text
-        for node_link in node_link_list:
-            markdown_link_delimiter = f"[{node_link[0]}]({node_link[1]})"
-            chunks = node_text.split(markdown_link_delimiter, 1)
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            result.append(old_node)
+            continue
+        node_text = old_node.text
+        node_links = extract_markdown_links(node_text)
+        if len(node_links) == 0:
+            result.append(old_node)
+            continue
+        for link in node_links:
+            chunks = node_text.split(f"[{link[0]}]({link[1]})", 1)
+            if len(chunks) != 2:
+                raise ValueError("link section not closed")
+            if chunks[0] != "":
+                result.append(TextNode(chunks[0], TextType.TEXT))
+            result.append(TextNode(link[0], TextType.LINK_TEXT, link[1]))
             node_text = chunks[1]
-            result.extend([TextNode(chunks[0], TextType.TEXT), TextNode(node_link[0], TextType.LINK_TEXT, node_link[1])])
+        if node_text != "":
+            result.append(TextNode(node_text, TextType.TEXT))
     
     return result
 
