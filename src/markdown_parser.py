@@ -1,5 +1,46 @@
+from enum import Enum
 from textnode import TextNode, TextType
 import re
+
+class BlockType(Enum):
+    PARAGRAPH = 'paragraph'
+    HEADING = 'heading'
+    CODE = 'code'
+    QUOTE = 'quote'
+    UNORDERED_LIST = 'unordered_list'
+    ORDERED_LIST = 'ordered_list'
+
+def block_to_block_type(block: str) -> BlockType:
+    if re.match(r"^(\#{1,6}\s{1})", block):
+        return BlockType.HEADING
+    elif re.match(r"^\`{3}[\s\S]*\`{3}$", block):
+        return BlockType.CODE
+    elif re.match(r"^(?:>.*\n?)+", block):
+        return BlockType.QUOTE
+    elif block.startswith("-"):
+        lines = list(filter(str.strip, block.splitlines()))
+        for line in lines:
+            if not re.match(r"^\- ", line):
+                break
+        return BlockType.UNORDERED_LIST
+    elif block.startswith("1"):
+        lines = list(filter(str.strip, block.splitlines()))
+        for i, line in enumerate(lines, start = 1):
+            if not re.match(rf"^{i}\. ", line):
+                break
+        return BlockType.ORDERED_LIST
+
+    return BlockType.PARAGRAPH
+
+def markdown_to_blocks(markdown: str) -> list[str]:
+    blocks = markdown.split("\n\n")
+    result = []
+
+    for block in blocks:
+        if block == "":
+            continue
+        result.append(block.strip())
+    return result
 
 def text_to_textnodes(text: str) -> list[TextNode]:
     nodes = [TextNode(text, TextType.TEXT)]

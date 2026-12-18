@@ -1,8 +1,8 @@
 import unittest
 from textnode import TextNode, TextType
-from markdown_parser import split_nodes_delimiter, extract_markdown_images, extract_markdown_links, split_nodes_image, split_nodes_link, text_to_textnodes
+from markdown_parser import BlockType, split_nodes_delimiter, extract_markdown_images, extract_markdown_links, split_nodes_image, split_nodes_link, text_to_textnodes, markdown_to_blocks, block_to_block_type
 
-class TestTextNode(unittest.TestCase):
+class TestMarkdownParser(unittest.TestCase):
     def test_split_nodes_text(self):
         node = TextNode("This is a text node", TextType.TEXT)
         new_nodes = split_nodes_delimiter([node], "**", TextType.TEXT)
@@ -147,6 +147,94 @@ class TestTextNode(unittest.TestCase):
                 new_nodes
             )
 
+    def test_markdown_to_blocks(self):
+        markdown = """
+This is **bolded** paragraph
+
+This is another paragraph with _italic_ text and `code` here
+This is the same paragraph on a new line
+
+- This is a list
+- with items
+"""
+        new_blocks = markdown_to_blocks(markdown)
+
+        self.assertEqual(
+            new_blocks,
+            [
+                "This is **bolded** paragraph",
+                "This is another paragraph with _italic_ text and `code` here\nThis is the same paragraph on a new line",
+                "- This is a list\n- with items",
+            ],
+        )
+
+
+    def test_markdown_to_blocks_empty_line(self):
+        markdown = """
+This is **bolded** paragraph
+
+
+
+
+This is another paragraph with _italic_ text and `code` here
+This is the same paragraph on a new line
+
+- This is a list
+- with items
+"""
+        new_blocks = markdown_to_blocks(markdown)
+
+        self.assertEqual(
+            new_blocks,
+            [
+                "This is **bolded** paragraph",
+                "This is another paragraph with _italic_ text and `code` here\nThis is the same paragraph on a new line",
+                "- This is a list\n- with items",
+            ],
+        )
+
+    def test_block_to_block_type_heading(self):
+        block_type = block_to_block_type("## this is a heading")
+        self.assertEqual(block_type, BlockType.HEADING)
+
+    def test_block_to_block_type_heading_extra_char(self):
+        block_type = block_to_block_type("######## this is a heading with a wrong start")
+        self.assertNotEqual(block_type, BlockType.HEADING)
+
+    def test_block_to_block_type_code(self):
+        block_type = block_to_block_type("""```
+this is a code block with
+
+
+multiple lines
+```
+""")
+        self.assertEqual(block_type, BlockType.CODE)
+
+
+    def test_block_to_block_type_quote(self):
+        block_type = block_to_block_type(""">This is a quote
+
+> with optional space after mark
+>end of quote
+""")
+        self.assertEqual(block_type, BlockType.QUOTE)
+
+    def test_block_to_block_type_ul(self):
+        block_type = block_to_block_type("""- this is a valid
+- unordered list
+
+- in markdown
+""")
+        self.assertEqual(block_type, BlockType.UNORDERED_LIST)
+
+    def test_block_to_block_type_ol(self):
+        block_type = block_to_block_type("""1. ordered list item 1
+
+2. ordered list item 2
+3. ordered list item 3
+""")
+        self.assertEqual(block_type, BlockType.ORDERED_LIST)
 
     if __name__ == "__main__":
         unittest.main()
