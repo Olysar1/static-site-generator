@@ -1,0 +1,33 @@
+from markdown_to_html import markdown_to_html_node, markdown_to_blocks
+import os
+import re
+
+def generate_page(from_path: str, template_path: str, dest_path: str):
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
+    md = ""
+    template = ""
+
+    with (
+        open(from_path) as md_content,
+        open(template_path) as template_content,
+    ):
+        md = md_content.read()
+        template = template_content.read()
+
+    html_string = markdown_to_html_node(md).to_html()
+    page_title = extract_title(md)
+    
+    new_template = template.replace("{{ Title }}", page_title, 1).replace("{{ Content }}", html_string, 1)
+    
+    os.makedirs(os.path.dirname(dest_path), exist_ok = True)
+    with open(dest_path, "w") as dest_file:
+        dest_file.write(new_template)
+
+def extract_title(markdown: str):
+    blocks = markdown_to_blocks(markdown)
+
+    for block in blocks:
+        if re.match(r"^\# ", block):
+            return block.removeprefix("# ")
+        continue
+    raise ValueError("h1 tag was not found")

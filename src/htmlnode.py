@@ -35,7 +35,7 @@ class LeafNode(HTMLNode):
         super().__init__(tag = tag, value = value, children = None, props = props)
 
     def to_html(self):
-        if self.value == None:
+        if self.value == None and self.tag != "img":
             raise ValueError("'value' is required")
         if self.tag == None:
             return self.value
