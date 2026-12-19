@@ -1,5 +1,5 @@
 from textnode import TextNode, TextType
-from gencontent import generate_page
+from gencontent import generate_pages_recursive
 import os
 import shutil
 
@@ -21,6 +21,6 @@ def static_to_public(src = "static", dest = "public"):
 
 def main():
     static_to_public()
-    generate_page("./content/index.md", "./template.html", "./public/index.html")
+    generate_pages_recursive("./content", "./template.html", "./public")
 
 main()

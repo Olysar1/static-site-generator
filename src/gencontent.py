@@ -1,6 +1,23 @@
 from markdown_to_html import markdown_to_html_node, markdown_to_blocks
 import os
 import re
+import pathlib
+
+def generate_pages_recursive(dir_path_content: str, template_path: str, dest_dir_path: str):
+    contents = os.listdir(dir_path_content)
+    
+    for content in contents:
+        is_md_file = content.endswith(".md")
+        src_path = os.path.join(dir_path_content, content) 
+        dest_path = os.path.join(dest_dir_path, content)
+
+        if os.path.isfile(src_path) and not is_md_file:
+            continue
+
+        if os.path.isfile(src_path):
+            generate_page(src_path, template_path, dest_path[:-2] + "html")
+        else:
+            generate_pages_recursive(src_path, template_path, dest_path)
 
 def generate_page(from_path: str, template_path: str, dest_path: str):
     print(f"Generating page from {from_path} to {dest_path} using {template_path}")
